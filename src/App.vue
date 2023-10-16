@@ -1,47 +1,39 @@
 <script setup>
-import HelloWorld from './components/HelloWorld.vue'
-import TheWelcome from './components/TheWelcome.vue'
+import GlobalDialog from "@/components/shared/GlobalDialog.vue";
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="./assets/logo.svg" width="125" height="125" />
+    <v-app>
+        <v-main>
+            <v-container fluid="">
+                <v-row class="mx-1" justify="space-between" align="center">
+                    <v-col cols="auto">
+                        <h1 class="text-primary">
+                            Page Title
+                        </h1>
+                    </v-col>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-    </div>
-  </header>
+                    <v-col cols="auto">
+                        <a v-if="true" @click="() => console.log('test')" :style="{cursor: 'pointer'}"
+                           class="subtitle-1 text-primary">Add To Shortcuts <v-icon size="20" color="primary">mdi-open-in-new</v-icon></a>
+                    </v-col>
+                </v-row>
+            </v-container>
 
-  <main>
-    <TheWelcome />
-  </main>
+            <v-divider class="mb-3"></v-divider>
+
+            <v-container>
+                <v-row justify="center">
+                    <v-col xl="9" lg="11" cols="12">
+                        contents
+                    </v-col>
+                </v-row>
+            </v-container>
+
+        </v-main>
+    </v-app>
+
+    <GlobalDialog />
 </template>
 
-<style scoped>
-header {
-  line-height: 1.5;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-</style>
+<style scoped></style>
