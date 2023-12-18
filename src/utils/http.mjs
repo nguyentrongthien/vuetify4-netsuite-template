@@ -1,7 +1,6 @@
 import superagent from "superagent";
 import { useGlobalDialog} from "@/store/global-dialog.js";
 
-const globalDialog = useGlobalDialog();
 /**
  * @param {Object} options - An object containing various options.
  * @param {string} options.script - The NetSuite ID of the script record.
@@ -92,6 +91,7 @@ export default {
  */
 function _handle(err, res, reject, resolve, noErrorPopup = false) {
     let errorMessage = err || (res.body?.error || null);
+    const globalDialog = useGlobalDialog();
 
     if (errorMessage) {
         if (!noErrorPopup) globalDialog.displayError("An error occurred", errorMessage);
