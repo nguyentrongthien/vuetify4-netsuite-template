@@ -18,10 +18,13 @@
     "suffixName": "tn_v2_vue"
   },
   "dependencies": {
+    "@mdi/font": "^7.4.47",
     "pinia": "^2.1.6",
+    "roboto-fontface": "*",
     "superagent": "^8.1.2",
+    "vite-plugin-html": "^3.2.0",
     "vue": "^3.3.4",
-    "vuetify": "^3.3.21"
+    "vuetify": "^3.4.4"
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.3.3",
