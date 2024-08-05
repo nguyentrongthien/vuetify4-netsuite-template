@@ -17,103 +17,137 @@ const defaultTitle = VARS.pageTitle;
 let NS_MODULES = {};
 
 
+// eslint-disable-next-line no-undef
 define(['N/ui/serverWidget', 'N/render', 'N/search', 'N/file', 'N/log', 'N/record', 'N/email', 'N/runtime', 'N/https', 'N/task', 'N/format', 'N/url'],
     (serverWidget, render, search, file, log, record, email, runtime, https, task, format, url) => {
-    NS_MODULES = {serverWidget, render, search, file, log, record, email, runtime, https, task, format, url};
-    
-    const onRequest = ({request, response}) => {
-        if (request.method === "GET") {
+        NS_MODULES = {serverWidget, render, search, file, log, record, email, runtime, https, task, format, url};
 
-            if (!_handleGETRequests(request.parameters['requestData'], response)){
-                // Render the page using either inline form or standalone page
-                // _getStandalonePage(response)
-                _getInlineForm(response)
-            }
+        const onRequest = ({request, response}) => {
+            if (request.method === "GET") {
 
-        } else if (request.method === "POST") { // Request method should be POST (?)
-            _handlePOSTRequests(JSON.parse(request.body), response);
-            // _writeResponseJson(response, {test: 'test response from post', params: request.parameters, body: request.body});
-        } else {
-            log.debug({
-                title: "request method type",
-                details: `method : ${request.method}`,
-            });
+                if (!_.handleGETRequests(request.parameters['requestData'], response)){
+                    // Render the page using either inline form or standalone page
+                    if (request.parameters['standalone']) _.getStandalonePage(response)
+                    else _.getInlineForm(response)
+                }
+
+            } else if (request.method === "POST") { // Request method should be POST (?)
+                _.handlePOSTRequests(JSON.parse(request.body), response);
+                // _writeResponseJson(response, {test: 'test response from post', params: request.parameters, body: request.body});
+            } else log.debug({ title: "request method type", details: `method : ${request.method}` });
+
         }
 
-    }
+        const _ = {
+            // Render the htmlTemplateFile as a standalone page without any of NetSuite's baggage. However, this also means no
+            // NetSuite module will be exposed to the Vue app. Thus, an api approach using Axios and structuring this Suitelet as
+            // a http request handler will be necessary. For reference:
+            // https://medium.com/@vladimir.aca/how-to-vuetify-your-suitelet-on-netsuite-part-2-axios-http-3e8e731ac07c
+            getStandalonePage(response) {
+                let {file} = NS_MODULES;
 
-    return {onRequest};
-});
+                // Get the id and url of our html template file
+                const htmlFileData = this.getHtmlTemplate(htmlTemplateFilename);
 
-// Render the page within a form element of NetSuite. This can cause conflict with NetSuite's stylesheets.
-function _getInlineForm(response) {
-    let {serverWidget} = NS_MODULES;
-    
-    // Create a NetSuite form
-    let form = serverWidget.createForm({ title: defaultTitle });
+                // Load the  html file and store it in htmlFile
+                const htmlFile = file.load({id: htmlFileData[htmlTemplateFilename].id});
 
-    // Retrieve client script ID using its file name.
-    form.clientScriptFileId = _getHtmlTemplate(clientScriptFilename)[clientScriptFilename].id;
+                response.write(htmlFile['getContents']());
+            },
+            // Render the page within a form element of NetSuite. This can cause conflict with NetSuite's stylesheets.
+            getInlineForm(response) {
+                let {serverWidget} = NS_MODULES;
 
-    response.writePage(form);
-}
+                // Create a NetSuite form
+                let form = serverWidget['createForm']({ title: defaultTitle });
 
-// Search for the ID and URL of a given file name inside the NetSuite file cabinet
-function _getHtmlTemplate(htmlPageName) {
-    let {search} = NS_MODULES;
+                // Retrieve client script ID using its file name.
+                form.clientScriptFileId = this.getHtmlTemplate(clientScriptFilename)[clientScriptFilename].id;
 
-    const htmlPageData = {};
+                response['writePage'](form);
+            },
+            // Search for the ID and URL of a given file name inside the NetSuite file cabinet
+            getHtmlTemplate(htmlPageName) {
+                let {search} = NS_MODULES;
 
-    search.create({
-        type: 'file',
-        filters: ['name', 'is', htmlPageName],
-        columns: ['name', 'url']
-    }).run().each(resultSet => {
-        htmlPageData[resultSet.getValue({ name: 'name' })] = {
-            url: resultSet.getValue({ name: 'url' }),
-            id: resultSet.id
-        };
-        return true;
+                const htmlPageData = {};
+
+                search.create({
+                    type: 'file',
+                    filters: ['name', 'is', htmlPageName],
+                    columns: ['name', 'url']
+                }).run().each(resultSet => {
+                    htmlPageData[resultSet['getValue']({ name: 'name' })] = {
+                        url: resultSet['getValue']({ name: 'url' }),
+                        id: resultSet['id']
+                    };
+                    return true;
+                });
+
+                return htmlPageData;
+            },
+            handleGETRequests(request, response) {
+                if (!request) return false;
+
+                try {
+                    let {operation, requestParams} = this.validateRequest('GET', request);
+
+                    if (operation === 'getIframeContents') this.getIframeContents(response);
+                    else getOperations[operation](response, requestParams);
+                } catch (e) {
+                    NS_MODULES.log.debug({title: "_handleGETRequests", details: `error: ${e}`});
+                    this.handleError(request, e)
+                    _writeResponseJson(response, {error: `${e}`})
+                }
+
+                return true;
+            },
+            handlePOSTRequests(request, response) {
+                if (!request) return;
+
+                let {operation, requestParams} = this.validateRequest('POST', request);
+                try {
+
+                    postOperations[operation](response, requestParams);
+                } catch (e) {
+                    NS_MODULES.log.debug({title: "_handlePOSTRequests", details: `error: ${e}`});
+                    this.handleError(JSON.stringify(request), e)
+                    _writeResponseJson(response, {error: `${e}`})
+                }
+            },
+            getIframeContents(response) {
+                const htmlFileData = this.getHtmlTemplate(htmlTemplateFilename);
+                const htmlFile = NS_MODULES.file.load({ id: htmlFileData[htmlTemplateFilename].id });
+
+                _writeResponseJson(response, htmlFile['getContents']());
+            },
+            validateRequest(method, request) {
+                let {operation, requestParams} = method === 'POST' ? request : JSON.parse(request);
+                if (!operation) throw 'No operation specified.';
+
+                if (method === 'POST' && !postOperations[operation]) throw `POST operation [${operation}] is not supported.`;
+                else if (method === 'GET' && !getOperations[operation] && operation !== 'getIframeContents')
+                    throw `GET operation [${operation}] is not supported.`;
+
+                return {operation, requestParams};
+            },
+            handleError(request, e) {
+                try {
+                    const currentScript = NS_MODULES.runtime['getCurrentScript']();
+                    NS_MODULES.email['sendBulk'].promise({
+                        author: 112209,
+                        body: `User: ${JSON.stringify(NS_MODULES.runtime['getCurrentUser']())}<br><br>Incoming request data: ${request}<br><br>Stacktrace: ${e}`,
+                        subject: `[ERROR][SCRIPT=${currentScript.id}][DEPLOY=${currentScript['deploymentId']}]`,
+                        recipients: ['tim.nguyen@mailplus.com.au'],
+                        isInternalOnly: true
+                    });
+                    NS_MODULES.log.error('Error handled', `${e}`);
+                } catch (error) { NS_MODULES.log.error('failed to handle error', `${error}`); }
+            }
+        }
+
+        return {onRequest};
     });
-
-    return htmlPageData;
-}
-
-
-function _handleGETRequests(request, response) {
-    if (!request) return false;
-
-    let {log} = NS_MODULES;
-
-    try {
-        let {operation, requestParams} = JSON.parse(request);
-
-        if (!operation) throw 'No operation specified.';
-
-        if (operation === 'getIframeContents') _getIframeContents(response);
-        else if (!getOperations[operation]) throw `GET operation [${operation}] is not supported.`;
-        else getOperations[operation](response, requestParams);
-    } catch (e) {
-        log.debug({title: "_handleGETRequests", details: `error: ${e}`});
-        _writeResponseJson(response, {error: `${e}`})
-    }
-
-    return true;
-}
-
-function _handlePOSTRequests({operation, requestParams}, response) {
-    let {log} = NS_MODULES;
-
-    try {
-        if (!operation) throw 'No operation specified.';
-
-        // _writeResponseJson(response, {source: '_handlePOSTRequests', operation, requestParams});
-        postOperations[operation](response, requestParams);
-    } catch (e) {
-        log.debug({title: "_handlePOSTRequests", details: `error: ${e}`});
-        _writeResponseJson(response, {error: `${e}`})
-    }
-}
 
 function _writeResponseJson(response, body) {
     response.write({ output: JSON.stringify(body) });
@@ -123,12 +157,6 @@ function _writeResponseJson(response, body) {
     });
 }
 
-function _getIframeContents(response) {
-    const htmlFileData = _getHtmlTemplate(htmlTemplateFilename);
-    const htmlFile = NS_MODULES.file.load({ id: htmlFileData[htmlTemplateFilename].id });
-
-    _writeResponseJson(response, htmlFile.getContents());
-}
 
 const getOperations = {
 
