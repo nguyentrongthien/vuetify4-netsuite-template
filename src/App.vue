@@ -1,5 +1,13 @@
 <script setup>
+import { onMounted } from "vue";
 import GlobalDialog from "@/components/shared/GlobalDialog.vue";
+import { useMainStore } from "@/store/main";
+
+const mainStore = useMainStore();
+
+onMounted(() => {
+    mainStore.init();
+})
 
 function addShortcut() {
     if (!!top['addShortcut']) top['addShortcut']();
