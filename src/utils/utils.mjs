@@ -1,10 +1,24 @@
+const AUDollar = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'AUD',
+});
+
+const dateFormat = new Intl.DateTimeFormat('en-AU', {
+    dateStyle: 'long',
+    timeZone: 'Australia/Sydney',
+});
+
 export const VARS = {
-    pageTitle: 'Template Page'
+    pageTitle: 'Master List',
 }
+
+export const isoStringRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z?$/;
 
 export const rules = {
     email(value, fieldName = 'This field') {
-        return !value || /.+@.+\..+/.test(value) || `${fieldName} must be a valid email`;
+        return !value
+            || /^([^\x00-\x20\x22\x28\x29\x2c\x2e\x3a-\x3c\x3e\x40\x5b-\x5d\x7f-\xff]+|\x22([^\x0d\x22\x5c\x80-\xff]|\x5c[\x00-\x7f])*\x22)(\x2e([^\x00-\x20\x22\x28\x29\x2c\x2e\x3a-\x3c\x3e\x40\x5b-\x5d\x7f-\xff]+|\x22([^\x0d\x22\x5c\x80-\xff]|\x5c[\x00-\x7f])*\x22))*\x40([^\x00-\x20\x22\x28\x29\x2c\x2e\x3a-\x3c\x3e\x40\x5b-\x5d\x7f-\xff]+|\x5b([^\x0d\x5b-\x5d\x80-\xff]|\x5c[\x00-\x7f])*\x5d)(\x2e([^\x00-\x20\x22\x28\x29\x2c\x2e\x3a-\x3c\x3e\x40\x5b-\x5d\x7f-\xff]+|\x5b([^\x0d\x5b-\x5d\x80-\xff]|\x5c[\x00-\x7f])*\x5d))*$/.test(value)
+            || `${fieldName} must be a valid email`;
     },
     required(value, fieldName = 'This field') {
         return !!value || `${fieldName} is required`;
@@ -51,8 +65,14 @@ export const rules = {
     }
 }
 
+
+export function getWindowContext() {
+    if (window.location.href.includes('app.netsuite.com')) return window;
+    else return top;
+}
+
 export function allowOnlyNumericalInput(evt) {
-    if ((evt.key === 'a' || evt.key === 'c') && evt.ctrlKey) // allow select all and copy
+    if ((evt.key === 'a' || evt.key === 'c' || evt.key === 'v') && evt.ctrlKey) // allow select all and copy
         return true;
 
     // if (!/^[-+]?[0-9]*?[0-9]*$/.test(expect)) // Allow only 1 leading + sign and numbers
@@ -61,15 +81,117 @@ export function allowOnlyNumericalInput(evt) {
     else return true;
 }
 
-export function debounce(fn, wait){
-    let timer;
-    return function(...args){
-        if(timer) {
-            clearTimeout(timer); // clear any pre-existing timer
+export function getDialogWidth({md, lg, smAndDown}) {
+    if (smAndDown.value) return '95vw';
+    else if (md.value) return '75vw';
+    else if (lg.value) return '60vw';
+    else return '40vw';
+}
+
+export function getTodayDate() {
+    return new Date(new Date().setHours(new Date().getTimezoneOffset()/-60, 0, 0))
+}
+
+export function readFileAsBase64(fileObject) {
+    return new Promise((resolve, reject) => {
+        if (!fileObject) resolve(null);
+
+        let reader = new FileReader();
+
+        reader.onload = (event) => {
+            try {
+                resolve(event.target.result.split(',')[1]);
+            } catch (e) {reject(e);}
         }
-        const context = this; // get the current context
-        timer = setTimeout(()=>{
-            fn.apply(context, args); // call the function if time expires
-        }, wait);
+        reader.readAsDataURL(fileObject);
+    });
+}
+
+export const debounce = (fn, delay, option = { leading: true, trailing: true}) => {
+    let timeout;
+    let isLeadingInvoked = false;
+
+    return function (...args) {
+        return new Promise(resolve => {
+            const context = this;
+
+            // base condition
+            if (timeout) {
+                clearTimeout(timeout);
+            }
+
+            // handle leading
+            if (option.leading && !timeout) {
+                Promise.resolve(fn.apply(context, args)).then(resolve);
+                isLeadingInvoked = true;
+            } else isLeadingInvoked = false;
+
+            // handle trailing
+            timeout = setTimeout(() => {
+                if (option.trailing && !isLeadingInvoked)
+                    Promise.resolve(fn.apply(context, args)).then(resolve);
+
+                timeout = null;
+            }, delay);
+        })
     }
+}
+
+export function offsetDateObjectForNSDateField(dateObject) {
+    if (Object.prototype.toString.call(dateObject) !== '[object Date]') return dateObject;
+
+    return dateObject.getFullYear() + '-' + `${dateObject.getMonth() + 1}`.padStart(2, '0') + '-' + `${dateObject.getDate()}`.padStart(2, '0') + 'T00:00:00.000';
+}
+
+export function waitMilliseconds(millis = 1000, returnValue) {
+    return new Promise(resolve => {
+        setTimeout(() => resolve(returnValue), millis)
+    })
+}
+
+export function formatPrice(price) {
+    return AUDollar.format(price);
+}
+
+export function formatDate(date) {
+    return dateFormat.format(date)
+}
+
+export function formatBytes(bytes, decimals = 2) {
+    if (!+bytes) return '0 Bytes'
+
+    const k = 1024
+    const dm = decimals < 0 ? 0 : decimals
+    const sizes = ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB']
+
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+}
+
+export const simpleCompare = (a, b) => `${a}`.localeCompare(`${b}`);
+
+export const checkSubset = (parentArray, subsetArray) => {
+    return subsetArray.every((el) => {
+        return Array.isArray(parentArray) ? parentArray.includes(el) : false;
+    })
+}
+
+export const getAsymmetricalDiff = (arr1, arr2) => {
+    const set = new Set(arr2);
+
+    return arr1.filter(item => !set.has(item));
+}
+
+export const getSymmetricalDiff = (arr1, arr2) => {
+    const difference1 = getAsymmetricalDiff(arr1, arr2);
+    const difference2 = getAsymmetricalDiff(arr2, arr1);
+
+    return [...difference1, ...difference2];
+}
+
+export const getRandomInclusive = (min, max) => {
+    if (min > max) [min, max] = [max, min];
+    // The maximum is inclusive and the minimum is inclusive
+    return Math.floor(Math.random() * (max - min + 1) + min);
 }

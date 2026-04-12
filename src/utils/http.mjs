@@ -1,11 +1,11 @@
 import superagent from "superagent";
-import { useGlobalDialog} from "@/store/global-dialog.js";
+import { useGlobalDialog} from "@/stores/global-dialog.js";
 
 /**
  * @param {Object} options - An object containing various options.
  * @param {string} options.script - The NetSuite ID of the script record.
  * @param {string} options.deploy - The NetSuite ID of the deployment record.
- * @returns {{essentialParams: {script: string, deploy: string}, baseUrl: string, postEndpoint: string}}
+ * @returns {{essentialParams: {script: string, deploy: string}, baseUrl: string}}
  * @private
  */
 function _getURL(options) {
@@ -16,9 +16,8 @@ function _getURL(options) {
     });
 
     let essentialParams = { script: options?.script || params["script"], deploy: options?.deploy || params["deploy"] };
-    let postEndpoint = baseUrl + "?" + new URLSearchParams(essentialParams).toString();
 
-    return { baseUrl, essentialParams, postEndpoint };
+    return { baseUrl, essentialParams };
 }
 
 export default {
@@ -36,7 +35,7 @@ export default {
         return new Promise((resolve, reject) => {
             superagent.get(baseUrl)
                 .set("Content-Type", "application/json")
-                .query({ ...essentialParams, requestData: JSON.stringify({ operation, requestParams }) })
+                .query({ ...essentialParams, operation, requestParams: JSON.stringify(requestParams) })
                 .end((err, res) => {
                     _handle(err, res, reject, resolve, options?.noErrorPopup);
                 });
@@ -51,13 +50,14 @@ export default {
      * @param {boolean} [options.noErrorPopup] - A flag that stops error from being displayed in a popup.
      */
     async post(operation, requestParams, options) {
-        let { postEndpoint } = _getURL(options);
+        let { baseUrl, essentialParams } = _getURL(options);
 
         return new Promise((resolve, reject) => {
-            superagent.post(postEndpoint)
+            superagent.post(baseUrl)
                 .set("Content-Type", "application/json")
                 .set("Accept", "json")
-                .send({ operation, requestParams })
+                .query({ ...essentialParams, operation })
+                .send(requestParams)
                 .end((err, res) => {
                     _handle(err, res, reject, resolve, options?.noErrorPopup);
                 });
@@ -76,6 +76,50 @@ export default {
                 .query(params)
                 .end((err, res) => {
                     _handle(err, res, reject, resolve, options?.noErrorPopup);
+                });
+        });
+    },
+    /**
+     * @param {string} url - The url of the endpoint
+     * @param {Object} [params] - The search queries for this GET call
+     */
+    getBase64PDF(url, params) {
+        return new Promise((resolve, reject) => {
+            superagent.get(url)
+                .set("Accept", "application/pdf")
+                .responseType('blob')
+                .query(params)
+                .end((err, res) => {
+                    let errorMessage = err || (res.body?.error || null);
+                    if (errorMessage) reject(errorMessage);
+                    else {
+                        let reader = new FileReader();
+                        reader.onload = (event) => {
+                            try {
+                                resolve(event.target.result.split(',')[1]);
+                            } catch (e) {reject(e);}
+                        }
+                        reader.onerror = (e) => {
+                            reject(e);
+                        }
+                        reader.readAsDataURL(res.body);
+                    }
+                });
+        });
+    },
+    /**
+     * @param {string} url - The url of the endpoint
+     * @param {Object} [params] - The search queries for this GET call
+     */
+    getEmailTemplateFromRenderer(url, params) {
+        return new Promise((resolve, reject) => {
+            superagent.get(url)
+                .set("Content-Type", "application/json")
+                .query(params)
+                .end((err, res) => {
+                    let errorMessage = err || (res.body?.error || null);
+                    if (errorMessage) reject(errorMessage);
+                    else resolve({emailSubject: res.headers['custom-header-subjectline'], emailBody: res.text});
                 });
         });
     }

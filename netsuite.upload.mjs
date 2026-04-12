@@ -1,17 +1,16 @@
-import parseImports from 'parse-imports'
 import superagent from 'superagent';
 import fs from 'fs';
-import crypto from "crypto";
+import crypto from 'crypto';
 import path from 'path';
-import OAuth from "oauth-1.0a";
-import compareVersions from "compare-versions";
-import url from "url";
-import {} from 'dotenv/config'
+import OAuth from 'oauth-1.0a';
+import { compareVersions } from 'compare-versions';
+import url from 'url';
+import {} from 'dotenv/config';
 
-// A roundabout way to use require() so that we can read package.json file
-import { createRequire } from "module";
+// A roundabout way to use require() so that we can read the package.json file
+import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const packageJson = require("./package.json");
+const packageJson = require('./package.json');
 
 // This is so that we can have __dirname like CommonJS
 import { fileURLToPath } from 'url';
@@ -20,7 +19,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const BAD_VERSION_ERROR = {
-    shortMsg: "You might need to update the vscodeExtensionRestlet.js RESTlet in NetSuite to the latest version."
+    shortMsg:
+        'You might need to update the vscodeExtensionRestlet.js RESTlet in NetSuite to the latest version.'
 };
 
 let config = {
@@ -32,9 +32,8 @@ let config = {
     netSuiteSecret: process.env.VITE_NS_SECRET,
     consumerToken: process.env.VITE_NS_CONSUMER_TOKEN,
     consumerSecret: process.env.VITE_NS_CONSUMER_SECRET,
-    realm: process.env.VITE_NS_REALM,
-}
-
+    realm: process.env.VITE_NS_REALM
+};
 
 function getRelativePath(absFilePath) {
     let rootDirectory = config.rootDirectory;
@@ -87,25 +86,31 @@ function getAuthHeader(method, data) {
             // so we don't need it in the oauth signature.
             mergedData = qs;
         }
-        let header = oauth.toHeader(oauth.authorize({
-            method: method,
-            url: restletUrl,
-            data: mergedData
-        }, token));
+        let header = oauth.toHeader(
+            oauth.authorize(
+                {
+                    method: method,
+                    url: restletUrl,
+                    data: mergedData
+                },
+                token
+            )
+        );
 
         return header.Authorization;
     }
 
-    throw "No authentication method found in settings.json (user or workspace settings).";
+    throw 'No authentication method found in settings.json (user or workspace settings).';
 }
 
 function getRestletVersion(callback) {
     let data = {
-        type: "version"
+        type: 'version'
     };
-    superagent.get(config.restlet)
-        .set("Content-Type", "application/json")
-        .set("Authorization", getAuthHeader('GET', data))
+    superagent
+        .get(config.restlet)
+        .set('Content-Type', 'application/json')
+        .set('Authorization', getAuthHeader('GET', data))
         .query(data)
         .end((err, res) => {
             callback(err, res);
@@ -114,7 +119,7 @@ function getRestletVersion(callback) {
 
 function doesRestletNeedUpdating(needsUpdating) {
     getRestletVersion((err, res) => {
-        if (err || (compareVersions(res.body.restletVersion, "1.0.2") === -1)) {
+        if (err || compareVersions(res.body.restletVersion, '1.0.2') === -1) {
             needsUpdating(true, err);
         } else {
             needsUpdating(false, err);
@@ -139,9 +144,10 @@ function postData(type, objectPath, content, callback) {
             name: relativeName,
             content: content
         };
-        superagent.post(config.restlet)
-            .set("Content-Type", "application/json")
-            .set("Authorization", getAuthHeader('POST', data))
+        superagent
+            .post(config.restlet)
+            .set('Content-Type', 'application/json')
+            .set('Authorization', getAuthHeader('POST', data))
             .send(data)
             .end((err, res) => {
                 callback(err, res);
@@ -153,12 +159,13 @@ function hasNetSuiteError(customMsg, err, response) {
     if (err) {
         let get = function (obj, key) {
             return key.split('.').reduce(function (o, x) {
-                return (typeof o == 'undefined' || o === null) ? o : o[x];
+                return typeof o == 'undefined' || o === null ? o : o[x];
             }, obj);
         };
 
         let errorDetails;
-        if (response && get(response, 'status') === 403) { // Forbidden. Bad Auth.
+        if (response && get(response, 'status') === 403) {
+            // Forbidden. Bad Auth.
             errorDetails = [
                 'AUTHENTICATION FAILED!',
                 'HTTP Status: 403',
@@ -169,12 +176,10 @@ function hasNetSuiteError(customMsg, err, response) {
         } else if (err.shortMsg) {
             // We passed in a simple, short message which is all we need to display.
             errorDetails = [err.shortMsg];
-
         } else if (response && response.body && response.body.error) {
             // The body of the response may contain a JSON object containing a NetSuite-specific
             // message. We'll parse and display that in addition to the HTTP message.
             try {
-
                 let nsErrorObj = JSON.parse(response.body.error.message);
 
                 if (nsErrorObj.name === 'SSS_MISSING_REQD_ARGUMENT') {
@@ -218,7 +223,9 @@ function hasNetSuiteError(customMsg, err, response) {
 
         // Pre-pend the customMsg and our own message.
         errorDetails.unshift(customMsg);
-        errorDetails.push('Use Help…Toggle Developer Tools and choose the Console tab for a better formatted error message.');
+        errorDetails.push(
+            'Use Help…Toggle Developer Tools and choose the Console tab for a better formatted error message.'
+        );
         console.log(errorDetails.join('\n'));
 
         return true;
@@ -229,113 +236,88 @@ function hasNetSuiteError(customMsg, err, response) {
 function injectEnvVariables(fileContent) {
     for (let prop in process.env) {
         if (Object.prototype.hasOwnProperty.call(process.env, prop) && prop.indexOf('VITE_') > -1) {
-            fileContent = fileContent.replaceAll(`process.env.${prop}`, `"${process.env[prop]}"`)
+            fileContent = fileContent.replaceAll(
+                `import.meta.env.${prop}`,
+                `"${process.env[prop]}"`
+            );
         }
     }
 
     return fileContent;
 }
 
-// This can only import statements for objects and arrays. Function imports do not work.
-async function injectImportStatements(fileContent) {
-    let importStatements = [];
-
-    do {
-        importStatements = [...(await parseImports(fileContent))];
-
-        if (!importStatements.length) continue;
-
-        let $import = importStatements.pop();
-        let moduleContents = await import($import.moduleSpecifier.value.replaceAll('@/', './src/'));
-
-        if ($import.importClause.default)
-            fileContent = replaceBetween(fileContent, $import.startIndex, $import.endIndex,
-                `const ${$import.importClause.default} = ${JSON.stringify(moduleContents[$import.importClause.default])};\r\n`);
-        else if ($import.importClause.named.length) {
-            let originalImport = fileContent.substring($import.startIndex, $import.endIndex);
-            let replacement = `\r\n// ${originalImport}\r\n`;
-
-            for (let item of $import.importClause.named) {
-                let funcArr = [];
-
-                // First we let stringify() replace the functions with their toString()
-                let content = JSON.stringify(moduleContents[item.specifier] || moduleContents['default'], function(key, value) {
-                    if (typeof value === 'function') {
-                        let txt = value.toString()
-                            .replace(`${key}()`, '()=>') // replace function name with arrow function
-                            .replace(/(\s+)\s+/g, '') // trim all white space characters that aren't alone
-                            .replace(/(\r\n|\r|\n)/g, ''); // trim all new line characters
-                        funcArr.push(txt);
-                        return txt;
-                    }
-                    else return value;
-                });
-
-                // Then we replace the double quotes around the functions to make them usable
-
-                for (let item of funcArr) content = content.replace(`${JSON.stringify(item)}`, item);
-
-                replacement += `const ${item.binding} = ${content};\r\n`;
-            }
-
-            fileContent = replaceBetween(fileContent, $import.startIndex, $import.endIndex, replacement);
-        }
-
-    } while (importStatements.length > 0);
-
-    return fileContent;
-}
-
-function replaceBetween(original, start, end, what) {
-    return original.substring(0, start) + what + original.substring(end);
-}
-
 function resolveFilename(filePath, fileContent) {
     const nameTransformationTable = {
-        "suitelet_script.js": packageJson.netsuite['suiteletFilename']
-            || `mp_sl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
-        "client_script.js": packageJson.netsuite['clientFilename']
-            || `mp_cl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
-        "scheduled_script.js": packageJson.netsuite['scheduledScriptName']
-            || `mp_sc_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
-        "mare_script.js": packageJson.netsuite['mapReduceScriptName']
-            || `mp_mr_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
+        'suitelet_script.js':
+            packageJson.netsuite['suiteletFilename'] ||
+            `mp_sl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
+        'client_script.js':
+            packageJson.netsuite['clientFilename'] ||
+            `mp_cl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
+        'scheduled_script.js':
+            packageJson.netsuite['scheduledScriptName'] ||
+            `mp_sc_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`,
+        'mare_script.js':
+            packageJson.netsuite['mapReduceScriptName'] ||
+            `mp_mr_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.js`
     };
 
     const variableTransformationTable = {
-        "let htmlTemplateFilename/**/;": `let htmlTemplateFilename = '${getHtmlFilename()}';`,
-        "let clientScriptFilename/**/;": `let clientScriptFilename = '${nameTransformationTable['client_script.js']}';`
+        'var htmlTemplateFilename;': `var htmlTemplateFilename = '${getHtmlFilename()}';`,
+        'var clientScriptFilename;': `var clientScriptFilename = '${nameTransformationTable['client_script.js']}';`
     };
 
-    for (let filename in nameTransformationTable) filePath = filePath.replace(filename, nameTransformationTable[filename]);
-    for (let variable in variableTransformationTable) fileContent = fileContent.replace(variable, variableTransformationTable[variable]);
+    for (let filename in nameTransformationTable)
+        filePath = filePath.replace(filename, nameTransformationTable[filename]);
+    for (let variable in variableTransformationTable)
+        fileContent = fileContent.replace(variable, variableTransformationTable[variable]);
 
-    return {filePath, fileContent};
+    return { filePath, fileContent };
 }
 
 function getHtmlFilename() {
-    return packageJson.netsuite['htmlFilename'] || `mp_cl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.html`;
+    return (
+        packageJson.netsuite['htmlFilename'] ||
+        `mp_cl_${packageJson.netsuite.projectName}_${packageJson.netsuite.suffixName}.html`
+    );
 }
 
 (async () => {
     let filePathLocal;
+
     if (!process.argv[2]) filePathLocal = path.resolve(__dirname, 'dist/index.html');
     else filePathLocal = path.resolve(__dirname, process.argv[2]);
 
     if (fs.existsSync(filePathLocal)) {
         let fileContent = fs.readFileSync(filePathLocal, 'utf8');
 
-        if (process.argv.includes('resolve:env'))
-            fileContent = injectEnvVariables(fileContent);
+        if (process.argv.includes('resolve:dependencies')) {
+            const result = require('esbuild').buildSync({
+                entryPoints: [filePathLocal],
+                target: [`node16`],
+                platform: 'node',
+                format: 'esm',
+                bundle: true,
+                write: false,
+                alias: {
+                    '@': './src'
+                }
+            });
 
-        if (process.argv.includes('resolve:imports'))
-            fileContent = await injectImportStatements(fileContent);
+            fileContent =
+                fileContent.substring(0, fileContent.indexOf(' */') + 5) +
+                '\r\n' +
+                result['outputFiles'][0].text;
+            fileContent = injectEnvVariables(fileContent);
+        }
 
         let filePathNetSuite = filePathLocal;
 
-        if (!process.argv[2]) // no file name argument, we're uploading the index.html file
+        if (!process.argv[2])
+            // no file name argument, we're uploading the index.html file
             filePathNetSuite = filePathNetSuite.replace('index.html', getHtmlFilename());
-        else if (process.argv.includes('resolve:filenames')) {
+
+        if (process.argv.includes('resolve:filenames')) {
             let tmp = resolveFilename(filePathLocal, fileContent);
             filePathNetSuite = tmp.filePath;
             fileContent = tmp.fileContent;

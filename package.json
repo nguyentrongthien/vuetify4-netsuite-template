@@ -1,49 +1,53 @@
 {
-  "name": "netsuite-vue3-template",
-  "version": "0.0.0",
-  "private": true,
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test:unit": "vitest",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
-    "format": "prettier --write src/",
-    "postbuild": "node netsuite.upload.mjs",
-    "upload-suitelet": "node netsuite.upload.mjs SuiteScripts\\suitelet_script.js resolve:env resolve:imports resolve:filenames",
-    "upload-client": "node netsuite.upload.mjs SuiteScripts\\client_script.js resolve:env resolve:imports resolve:filenames",
-    "upload-s.script": "node netsuite.upload.mjs SuiteScripts\\scheduled_script.js resolve:env resolve:imports resolve:filenames"
-  },
-  "netsuite": {
-    "projectName": "test_page",
-    "suffixName": "tn_v2_vue"
-  },
-  "dependencies": {
-    "@mdi/font": "^7.4.47",
-    "pinia": "^2.1.6",
-    "roboto-fontface": "*",
-    "superagent": "^8.1.2",
-    "vite-plugin-html": "^3.2.0",
-    "vue": "^3.3.4",
-    "vuetify": "^3.6.8"
-  },
-  "devDependencies": {
-    "@rushstack/eslint-patch": "^1.3.3",
-    "@vitejs/plugin-vue": "^4.3.4",
-    "@vue/eslint-config-prettier": "^8.0.0",
-    "@vue/test-utils": "^2.4.1",
-    "compare-versions": "^3.5.0",
-    "dotenv": "^16.0.3",
-    "eslint": "^8.49.0",
-    "eslint-plugin-vue": "^9.17.0",
-    "jsdom": "^22.1.0",
-    "oauth-1.0a": "^2.2.6",
-    "parse-imports": "^1.1.2",
-    "prettier": "^3.0.3",
-    "sass": "^1.69.3",
-    "vite": "^4.4.9",
-    "vite-plugin-singlefile": "^0.13.5",
-    "vite-plugin-vuetify": "^1.0.2",
-    "vitest": "^0.34.4"
-  }
+    "name": "netsuite-vue3-template",
+    "version": "0.0.0",
+    "private": true,
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "test:unit": "vitest",
+        "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
+        "format": "prettier --write src/",
+        "postbuild": "node netsuite.upload.mjs",
+        "upload-suitelet": "node netsuite.upload.mjs SuiteScripts\\suitelet_script.js resolve:dependencies resolve:filenames",
+        "upload-client": "node netsuite.upload.mjs SuiteScripts\\client_script.js resolve:dependencies resolve:filenames",
+        "upload-s.script": "node netsuite.upload.mjs SuiteScripts\\scheduled_script.js resolve:dependencies resolve:filenames",
+        "upload-mr.script": "node netsuite.upload.mjs SuiteScripts\\mare_script.js resolve:dependencies resolve:filenames"
+    },
+    "netsuite": {
+        "projectName": "test_page",
+        "suffixName": "tn_v2_vue"
+    },
+    "dependencies": {
+        "@mdi/font": "^7.4.47",
+        "netsuite-shared-modules": "file:../netsuite-shared-modules",
+        "pinia": "^3.0.3",
+        "roboto-fontface": "*",
+        "superagent": "^10.2.2",
+        "vite-plugin-html": "^3.2.2",
+        "vue": "^3.5.25",
+        "vuetify": "^3.10.0"
+    },
+    "devDependencies": {
+        "@rushstack/eslint-patch": "^1.12.0",
+        "@vitejs/plugin-vue": "^6.0.2",
+        "@vue/eslint-config-prettier": "^10.2.0",
+        "@vue/test-utils": "^2.4.6",
+        "compare-versions": "^6.1.1",
+        "dotenv": "^17.2.0",
+        "esbuild": "^0.27.0",
+        "eslint": "^9.31.0",
+        "eslint-plugin-vue": "^10.3.0",
+        "globals": "^16.3.0",
+        "jsdom": "^26.1.0",
+        "oauth-1.0a": "^2.2.6",
+        "prettier": "^3.6.2",
+        "sass": "^1.89.2",
+        "vite": "^8.0.0-beta.13",
+        "vite-plugin-singlefile": "^2.3.0",
+        "vite-plugin-vue-devtools": "^7.7.7",
+        "vite-plugin-vuetify": "^2.1.1",
+        "vitest": "^0.34.4"
+    }
 }
