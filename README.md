@@ -1,10 +1,6 @@
-# NetSuite + Vue 3
+# Boilerplate for NetSuite + Vue 3
 
-This template should help get you started developing NetSuite's suitelet in Vue 3.
-
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
+This template should help get you started developing NetSuite's suitelet in Vue 3 and it's designed specifically for Mailplus Pty ltd.
 
 ## Customize configuration
 
@@ -26,12 +22,6 @@ npm run dev
 
 ```sh
 npm run build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
 ```
 
 ### Lint with [ESLint](https://eslint.org/)

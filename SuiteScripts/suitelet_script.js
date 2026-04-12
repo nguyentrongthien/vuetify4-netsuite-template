@@ -1,9 +1,9 @@
 /**
- * @author Tim Nguyen
- * @description NetSuite Experimentation - Test Page
+ * @author {author_name}
+ * @description Suitelet script of the project {project_name}
  * @NApiVersion 2.1
  * @NScriptType Suitelet
- * @created 27/06/2023
+ * @created {date}
  */
 
 import {VARS} from '@/utils/utils.mjs';
@@ -138,7 +138,7 @@ define(['N/ui/serverWidget', 'N/render', 'N/search', 'N/file', 'N/log', 'N/recor
                         author: 112209,
                         body: `User: ${JSON.stringify(NS_MODULES.runtime['getCurrentUser']())}<br><br>Incoming request data: ${request}<br><br>Stacktrace: ${e}`,
                         subject: `[ERROR][SCRIPT=${currentScript.id}][DEPLOY=${currentScript['deploymentId']}]`,
-                        recipients: ['tim.nguyen@mailplus.com.au'],
+                        recipients: [import.meta.env.VITE_NS_AUTHOR_EMAIL],
                         isInternalOnly: true
                     });
                     NS_MODULES.log.error('Error handled', `${e}`);

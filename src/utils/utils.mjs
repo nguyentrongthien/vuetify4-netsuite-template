@@ -9,7 +9,7 @@ const dateFormat = new Intl.DateTimeFormat('en-AU', {
 });
 
 export const VARS = {
-    pageTitle: 'Master List',
+    pageTitle: '',
 }
 
 export const isoStringRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z?$/;

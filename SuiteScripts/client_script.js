@@ -1,9 +1,9 @@
 /**
- * @author Tim Nguyen
- * @description NetSuite Experimentation - Test Page.
+ * @author {author_name}
+ * @description Client script of the project {project_name}
  * @NApiVersion 2.1
  * @NScriptType ClientScript
- * @created 27/06/2023
+ * @created {date}
  */
 
 let modules = {};
